@@ -1,0 +1,65 @@
+# NexusCRM - local stack.
+#
+#   cp .env.example .env
+#   docker compose up --build
+#
+# API on http://localhost:5081, PostgreSQL on 5432, Redis on 6379. Migrations run on startup and
+# the seeder creates two workspaces with the four roles, so the API is usable the moment it is up.
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nexuscrm-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: ${CONNECTIONSTRINGS__DEFAULT}
+      ConnectionStrings__Redis: ${CONNECTIONSTRINGS__REDIS}
+      Database__MigrateOnStartup: "true"
+      Jwt__Issuer: ${JWT__ISSUER:-NexusCRM}
+      Jwt__Audience: ${JWT__AUDIENCE:-NexusCRMClient}
+      Jwt__SigningKey: ${JWT__SIGNINGKEY}
+      Jwt__AccessTokenMinutes: ${JWT__ACCESSTOKENMINUTES:-15}
+      Jwt__RefreshTokenDays: ${JWT__REFRESHTOKENDAYS:-7}
+      Seed__Enabled: "true"
+      Seed__DemoPassword: ${SEED__DEMOPASSWORD}
+      Cors__AllowedOrigins__0: ${CORS__ALLOWEDORIGINS__0:-http://localhost:4200}
+    ports:
+      - "5081:8080"
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: nexuscrm-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nexuscrm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-nexuscrm}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-nexuscrm} -d $${POSTGRES_DB:-nexuscrm}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: nexuscrm-redis
+    command: ["redis-server", "--appendonly", "no", "--save", ""]
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

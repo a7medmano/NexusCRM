@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- No package references on purpose: the domain must not know about EF Core, ASP.NET or any
+       other framework. A using from one of those appearing here means the build is wrong. -->
+  <PropertyGroup>
+    <RootNamespace>NexusCRM.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The persistence layer stamps the tenant and audit columns; nothing outside it may. -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>NexusCRM.Infrastructure</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>NexusCRM.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>
