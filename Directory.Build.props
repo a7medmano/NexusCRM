@@ -3,7 +3,7 @@
   <!-- One place for the settings every project shares. A project file that repeats these
        is a project file that will drift. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -4,12 +4,12 @@ A multi-tenant CRM API. One database, many workspaces, and a hard rule that a wo
 read or write another one's rows - enforced by the data access layer, not by a `where` clause
 somebody has to remember.
 
-.NET 10 · ASP.NET Core Minimal APIs · EF Core 10 · PostgreSQL · Redis · xUnit
+.NET 11 · ASP.NET Core Minimal APIs · EF Core 11 · PostgreSQL · Redis · xUnit
 
-**Status:** the API builds, 78 unit tests pass, and the integration suite (tenant isolation, RBAC
-refusals, idempotency, jobs, cache) is written and runs against a real PostgreSQL. CI is committed
-but has not run yet: GitHub Actions minutes on this account are exhausted until 2027-01-01. The
-live deployment is next.
+**Status:** the API builds clean on **.NET 11** (SDK 11.0.101, warnings as errors), 78 unit
+tests and 19 integration tests pass against a real PostgreSQL (Neon). CI is committed but has not
+run yet: GitHub Actions minutes on this account are exhausted until 2027-01-01. Live deployment is
+described in `docs/deployment.md`.
 
 ---
 
