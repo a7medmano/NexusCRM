@@ -69,17 +69,17 @@ DEAL_A="$(json "d['id']")"
 check "move deal to Won" "200" "$(code POST "/api/v1/deals/$DEAL_A/stage" '{"stage":"Won"}' "Authorization: Bearer $TOKEN_A" "Idempotency-Key: e2e-$STAMP-stage")"
 check "closed deal cannot be edited" "409" "$(code PATCH "/api/v1/deals/$DEAL_A" "{\"title\":\"Changed\",\"amountMinor\":1,\"currency\":\"EGP\"}" "Authorization: Bearer $TOKEN_A")"
 
-check "report" "200" "$(code GET /api/v1/reports/pipeline " "Authorization: Bearer $TOKEN_A")"
-check "jobs" "200" "$(code GET /api/v1/jobs " "Authorization: Bearer $TOKEN_A")"
+check "report" "200" "$(code GET /api/v1/reports/pipeline "" "Authorization: Bearer $TOKEN_A")"
+check "jobs" "200" "$(code GET /api/v1/jobs "" "Authorization: Bearer $TOKEN_A")"
 
 # ---- the isolation check: workspace B against workspace A's rows ----
-check "B lists contacts" "200" "$(code GET /api/v1/contacts " "Authorization: Bearer $TOKEN_B")"
+check "B lists contacts" "200" "$(code GET /api/v1/contacts "" "Authorization: Bearer $TOKEN_B")"
 B_TOTAL="$(json "d['totalItems']")"
 check "B sees zero contacts" "0" "$B_TOTAL"
-check "B reads A's contact" "404" "$(code GET "/api/v1/contacts/$CONTACT_A" " "Authorization: Bearer $TOKEN_B")"
-check "B reads A's deal" "404" "$(code GET "/api/v1/deals/$DEAL_A" " "Authorization: Bearer $TOKEN_B")"
+check "B reads A's contact" "404" "$(code GET "/api/v1/contacts/$CONTACT_A" "" "Authorization: Bearer $TOKEN_B")"
+check "B reads A's deal" "404" "$(code GET "/api/v1/deals/$DEAL_A" "" "Authorization: Bearer $TOKEN_B")"
 check "B patches A's contact" "404" "$(code PATCH "/api/v1/contacts/$CONTACT_A" "{\"fullName\":\"Hijack\",\"email\":\"hijack@e2e.test\"}" "Authorization: Bearer $TOKEN_B")"
-check "B deletes A's contact" "404" "$(code DELETE "/api/v1/contacts/$CONTACT_A" " "Authorization: Bearer $TOKEN_B")"
+check "B deletes A's contact" "404" "$(code DELETE "/api/v1/contacts/$CONTACT_A" "" "Authorization: Bearer $TOKEN_B")"
 check "B cannot attach to A's contact" "404" "$(code POST /api/v1/deals "{\"title\":\"Injected\",\"contactId\":\"$CONTACT_A\",\"amountMinor\":1000,\"currency\":\"EGP\"}" "Authorization: Bearer $TOKEN_B" "Idempotency-Key: e2e-$STAMP-inject")"
 
 echo

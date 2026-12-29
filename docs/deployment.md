@@ -39,16 +39,22 @@ Names use the ASP.NET Core `Section__Key` convention.
 5. Verify (below). The free plan recycles the app pool when idle, so the first request after a quiet
    period is slow.
 
-### Known constraint (2026-12-29)
+### .NET 11 on this host (checked 2026-12-29)
 
-MonsterASP's ASP.NET setting offers `.NET 10.x/9.x/8.x/7.x/6.x/5.x/Core` - there is no .NET 11
-option in the list, and the Git-deploy build log confirms which SDK the build server has. A
-`net11.0` project therefore cannot be built there yet. Options, in order of preference:
+The control panel's ASP.NET setting still offers `.NET 10.x/9.x/.../Core` and has no .NET 11 entry,
+but the Git-deploy build server does have the .NET 11 SDK: a `net11.0` solution builds and publishes
+there (build log: `NexusCRM.Api -> ...\bin\Release\net11.0\NexusCRM.Api.dll`, `Publish OK`). The
+label is stale; the runtime is not. If a future publish ever fails on the target framework, the
+first thing to check is the SDK version in the build log.
 
-1. wait for the host to add the .NET 11 runtime, or
-2. deploy the same commit to a host that has .NET 11, or
-3. keep a `net10.0` deployment branch for the live demo while `main` stays on .NET 11 - a silent
-   downgrade of `main` is not an option.
+### Live instance
+
+- Address: `http://nexuscrm.tryasp.net` (the Free plan needs a manual support ticket before a
+  Let's Encrypt certificate is issued; the request is open)
+- Configuration lives in **Scripting → Environment variables** on the host, not in a file in the
+  repository: `ASPNETCORE_ENVIRONMENT`, `ConnectionStrings__Default`, `Jwt__SigningKey`,
+  `Database__MigrateOnStartup`, `Seed__Enabled`, `Seed__DemoPassword`.
+- `scripts/e2e.sh http://nexuscrm.tryasp.net` passes 22/22 against it.
 
 ## Docker
 
