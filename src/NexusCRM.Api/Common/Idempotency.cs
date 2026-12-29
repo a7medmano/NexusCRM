@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using NexusCRM.Domain;
 using NexusCRM.Infrastructure.Persistence;
 using NexusCRM.Infrastructure.Tenancy;
@@ -27,6 +28,8 @@ public sealed class IdempotencyFilter(TimeProvider timeProvider) : IEndpointFilt
 
     private static readonly TimeSpan RecordLifetime = TimeSpan.FromHours(24);
 
+    private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
+
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
@@ -48,11 +51,10 @@ public sealed class IdempotencyFilter(TimeProvider timeProvider) : IEndpointFilt
                 $"Send an {HeaderName} header so a retry cannot create a second record.");
         }
 
-        var requestHash = await HashBodyAsync(http.Request);
+        var requestHash = HashArguments(context);
         var dbContext = http.RequestServices.GetRequiredService<AppDbContext>();
         var tenantId = tenantContext.RequireTenantId();
         var now = timeProvider.GetUtcNow();
-
         var existing = await dbContext.IdempotencyRecords
             .SingleOrDefaultAsync(record => record.Key == key.Trim(), http.RequestAborted);
 
@@ -76,9 +78,11 @@ public sealed class IdempotencyFilter(TimeProvider timeProvider) : IEndpointFilt
                     "A request with this Idempotency-Key is still in progress.");
             }
 
+            // A replay answers 200 with the stored body. The original status is deliberately not
+            // repeated: a client that sees 201 twice cannot tell a replay from a second create.
             http.Response.Headers[ReplayHeaderName] = "true";
             return new CapturedResult(
-                existing.StatusCode,
+                StatusCodes.Status200OK,
                 existing.ResponseBody ?? string.Empty,
                 "application/json");
         }
@@ -134,14 +138,22 @@ public sealed class IdempotencyFilter(TimeProvider timeProvider) : IEndpointFilt
         return new CapturedResult(http.Response.StatusCode, capturedBody, contentType);
     }
 
-    private static async Task<string> HashBodyAsync(HttpRequest request)
+    /// <summary>
+    /// Hashes the request body DTO. Endpoint filters run after model binding, so the raw stream is
+    /// already consumed; the bound object is the request, and serialising it gives a stable value
+    /// for the same payload and a different one when any field changes.
+    /// </summary>
+    private static string HashArguments(EndpointFilterInvocationContext context)
     {
-        request.EnableBuffering();
-        using var reader = new StreamReader(request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
-        var body = await reader.ReadToEndAsync();
-        request.Body.Position = 0;
+        var body = context.Arguments.FirstOrDefault(argument =>
+            argument is not null
+            && argument.GetType().Namespace?.StartsWith("NexusCRM.Api.Contracts", StringComparison.Ordinal) == true);
 
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body))).ToLowerInvariant();
+        var payload = body is null
+            ? string.Empty
+            : JsonSerializer.Serialize(body, body.GetType(), SerializerOptions);
+
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
     }
 
     /// <summary>Writes a response that was already produced once, without running the handler again.</summary>

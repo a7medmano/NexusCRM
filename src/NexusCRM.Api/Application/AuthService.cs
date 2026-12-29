@@ -188,11 +188,23 @@ public sealed class AuthService(
         return ToProfile(user, tenant);
     }
 
+    /// <summary>
+    /// Creates and persists the workspace. Persisting here, not in the caller, is the point: a
+    /// tenant that exists only in memory would give the owner a token for a workspace that is not
+    /// in the database, and every later request would fail on a row that was never written.
+    /// </summary>
     private async Task<Tenant> CreateTenantAsync(string name, string? requestedSlug, CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(requestedSlug))
         {
             var slug = requestedSlug.Trim();
+            if (!TenantSlug.IsValid(slug))
+            {
+                throw new DomainValidationException(
+                    DomainErrorCodes.InvalidSlug,
+                    $"The workspace handle must be {TenantSlug.MinLength}-{TenantSlug.MaxLength} lowercase letters, digits or hyphens, and start with a letter.");
+            }
+
             var taken = await dbContext.Tenants.AnyAsync(tenant => tenant.Slug == slug, cancellationToken);
             if (taken)
             {
@@ -201,11 +213,11 @@ public sealed class AuthService(
                     "That workspace handle is already taken. Pick another one.");
             }
 
-            return Tenant.Create(name, slug);
+            return await PersistAsync(Tenant.Create(name, slug), cancellationToken);
         }
 
-        // No handle asked for: derive one, adding a numeric suffix until it is free.
-        for (var attempt = 1; attempt <= 25; attempt++)
+        // No handle asked for: try the name itself, then a numbered suffix until one is free.
+        for (var attempt = 0; attempt <= 25; attempt++)
         {
             var candidate = TenantSlug.Suggest(name, attempt);
             if (candidate.Length < TenantSlug.MinLength)
@@ -214,15 +226,24 @@ public sealed class AuthService(
             }
 
             var taken = await dbContext.Tenants.AnyAsync(tenant => tenant.Slug == candidate, cancellationToken);
-            if (!taken)
+            if (taken)
             {
-                return Tenant.Create(name, candidate);
+                continue;
             }
+
+            return await PersistAsync(Tenant.Create(name, candidate), cancellationToken);
         }
 
         throw new DomainConflictException(
             DomainErrorCodes.DuplicateSlug,
             "Could not derive a free workspace handle from that name. Send a tenantSlug explicitly.");
+    }
+
+    private async Task<Tenant> PersistAsync(Tenant tenant, CancellationToken cancellationToken)
+    {
+        dbContext.Tenants.Add(tenant);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return tenant;
     }
 
     private async Task<AuthResponse> IssueTokensAsync(User user, Tenant tenant, CancellationToken cancellationToken)

@@ -12,7 +12,7 @@ namespace NexusCRM.Tests;
 /// The background worker is switched off so a test can decide when a job runs; the processor is
 /// still the production one, resolved from the same container.
 /// </summary>
-public sealed class ApiFactory(string connectionString) : WebApplicationFactory<Program>
+public sealed class ApiFactory(string connectionString, bool seed = true) : WebApplicationFactory<Program>
 {
     /// <summary>The password the seeder gives every demo account.</summary>
     public const string DemoPassword = "DemoPass!123";
@@ -32,7 +32,7 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
                 ["Jwt:SigningKey"] = "test-signing-key-that-is-definitely-long-enough-0123456789",
                 ["Jwt:AccessTokenMinutes"] = "15",
                 ["Jobs:Enabled"] = "false",
-                ["Seed:Enabled"] = "true",
+                ["Seed:Enabled"] = seed ? "true" : "false",
                 ["Seed:DemoPassword"] = DemoPassword,
                 ["RateLimit:AuthPermitPerMinute"] = "1000",
                 ["RateLimit:WritePermitPerMinute"] = "10000",

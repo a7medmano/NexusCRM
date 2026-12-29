@@ -14,6 +14,7 @@ namespace NexusCRM.Tests.Integration;
 /// request gets the first answer, byte for byte, and the database still holds one row.
 /// </summary>
 [Collection(PostgresCollection.Name)]
+[Trait("Category", "Integration")]
 public sealed class IdempotencyTests(PostgresFixture fixture)
 {
     private static string UniqueEmail(string prefix) => $"{prefix}.{Guid.NewGuid():N}@idempotency.test";
@@ -23,7 +24,7 @@ public sealed class IdempotencyTests(PostgresFixture fixture)
     {
         Skip.IfNot(fixture.IsAvailable, "TEST_DATABASE_CONNECTION is not set");
 
-        using var factory = new ApiFactory(fixture.ConnectionString!);
+        using var factory = new ApiFactory(fixture.ConnectionString!, seed: false);
         var client = factory.CreateClient();
         var auth = await client.RegisterAsync("Idempotent Ltd", UniqueEmail("idem"));
         client.WithToken(auth.AccessToken);
@@ -49,7 +50,7 @@ public sealed class IdempotencyTests(PostgresFixture fixture)
     {
         Skip.IfNot(fixture.IsAvailable, "TEST_DATABASE_CONNECTION is not set");
 
-        using var factory = new ApiFactory(fixture.ConnectionString!);
+        using var factory = new ApiFactory(fixture.ConnectionString!, seed: false);
         var client = factory.CreateClient();
         var auth = await client.RegisterAsync("Key Reuse Ltd", UniqueEmail("reuse"));
         client.WithToken(auth.AccessToken);
@@ -68,7 +69,7 @@ public sealed class IdempotencyTests(PostgresFixture fixture)
     {
         Skip.IfNot(fixture.IsAvailable, "TEST_DATABASE_CONNECTION is not set");
 
-        using var factory = new ApiFactory(fixture.ConnectionString!);
+        using var factory = new ApiFactory(fixture.ConnectionString!, seed: false);
         var client = factory.CreateClient();
         var auth = await client.RegisterAsync("No Key Ltd", UniqueEmail("nokey"));
         client.WithToken(auth.AccessToken);
@@ -84,7 +85,7 @@ public sealed class IdempotencyTests(PostgresFixture fixture)
     {
         Skip.IfNot(fixture.IsAvailable, "TEST_DATABASE_CONNECTION is not set");
 
-        using var factory = new ApiFactory(fixture.ConnectionString!);
+        using var factory = new ApiFactory(fixture.ConnectionString!, seed: false);
         var client = factory.CreateClient();
         var auth = await client.RegisterAsync("Stage Replay Ltd", UniqueEmail("stage"));
         client.WithToken(auth.AccessToken);

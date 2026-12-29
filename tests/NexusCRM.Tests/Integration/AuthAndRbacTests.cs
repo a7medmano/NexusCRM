@@ -7,6 +7,7 @@ using Xunit;
 namespace NexusCRM.Tests.Integration;
 
 [Collection(PostgresCollection.Name)]
+[Trait("Category", "Integration")]
 public sealed class AuthIntegrationTests(PostgresFixture fixture)
 {
     private static string UniqueEmail(string prefix) => $"{prefix}.{Guid.NewGuid():N}@auth.test";
@@ -114,6 +115,7 @@ public sealed class AuthIntegrationTests(PostgresFixture fixture)
 /// known role and asserts the 403 that role must get - not only the 200 it may get.
 /// </summary>
 [Collection(PostgresCollection.Name)]
+[Trait("Category", "Integration")]
 public sealed class RbacIntegrationTests(PostgresFixture fixture)
 {
     private static async Task<HttpClient> SignInAsync(ApiFactory factory, string email)

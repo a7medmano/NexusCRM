@@ -14,6 +14,7 @@ namespace NexusCRM.Tests.Integration;
 /// Pointing the variable at a Neon (or any) PostgreSQL server works, because the fixture only
 /// ever creates and drops its own uniquely named database.
 /// </summary>
+[Trait("Category", "Integration")]
 public sealed class PostgresFixture : IAsyncLifetime
 {
     public const string ConnectionVariable = "TEST_DATABASE_CONNECTION";
@@ -34,9 +35,11 @@ public sealed class PostgresFixture : IAsyncLifetime
             return;
         }
 
+        // The admin connection keeps the database the caller named (Neon projects do not all
+        // have a database called "postgres"); only the pooling is turned off, because this
+        // connection creates and drops other databases.
         var builder = new NpgsqlConnectionStringBuilder(AdminConnectionString)
         {
-            Database = "postgres",
             Pooling = false,
         };
 
@@ -73,7 +76,6 @@ public sealed class PostgresFixture : IAsyncLifetime
 
         var builder = new NpgsqlConnectionStringBuilder(AdminConnectionString)
         {
-            Database = "postgres",
             Pooling = false,
         };
 
@@ -89,6 +91,7 @@ public sealed class PostgresFixture : IAsyncLifetime
 
 /// <summary>Shared by every integration test class in the collection.</summary>
 [CollectionDefinition(Name)]
+[Trait("Category", "Integration")]
 public sealed class PostgresCollection : ICollectionFixture<PostgresFixture>
 {
     public const string Name = "postgres";

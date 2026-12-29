@@ -14,6 +14,7 @@ namespace NexusCRM.Tests.Integration;
 /// asserted too, so the suite cannot pass by breaking everything.
 /// </summary>
 [Collection(PostgresCollection.Name)]
+[Trait("Category", "Integration")]
 public sealed class TenantIsolationTests(PostgresFixture fixture)
 {
     private static string UniqueEmail(string prefix) => $"{prefix}.{Guid.NewGuid():N}@isolation.test";
@@ -23,7 +24,7 @@ public sealed class TenantIsolationTests(PostgresFixture fixture)
     {
         Skip.IfNot(fixture.IsAvailable, "TEST_DATABASE_CONNECTION is not set");
 
-        using var factory = new ApiFactory(fixture.ConnectionString!);
+        using var factory = new ApiFactory(fixture.ConnectionString!, seed: false);
 
         var clientA = factory.CreateClient();
         var authA = await clientA.RegisterAsync("Alpha Works", UniqueEmail("alpha"));
@@ -84,7 +85,7 @@ public sealed class TenantIsolationTests(PostgresFixture fixture)
     {
         Skip.IfNot(fixture.IsAvailable, "TEST_DATABASE_CONNECTION is not set");
 
-        using var factory = new ApiFactory(fixture.ConnectionString!);
+        using var factory = new ApiFactory(fixture.ConnectionString!, seed: false);
 
         var clientA = factory.CreateClient();
         var authA = await clientA.RegisterAsync("Gamma Works", UniqueEmail("gamma"));

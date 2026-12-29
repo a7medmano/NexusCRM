@@ -14,6 +14,7 @@ namespace NexusCRM.Tests.Integration;
 /// the row, the queue carries the id, and the production processor runs it.
 /// </summary>
 [Collection(PostgresCollection.Name)]
+[Trait("Category", "Integration")]
 public sealed class DealAndJobTests(PostgresFixture fixture)
 {
     private static string UniqueEmail(string prefix) => $"{prefix}.{Guid.NewGuid():N}@deals.test";
@@ -23,7 +24,7 @@ public sealed class DealAndJobTests(PostgresFixture fixture)
     {
         Skip.IfNot(fixture.IsAvailable, "TEST_DATABASE_CONNECTION is not set");
 
-        using var factory = new ApiFactory(fixture.ConnectionString!);
+        using var factory = new ApiFactory(fixture.ConnectionString!, seed: false);
         var client = factory.CreateClient();
         var auth = await client.RegisterAsync("Pipeline Ltd", UniqueEmail("pipeline"));
         client.WithToken(auth.AccessToken);
@@ -70,7 +71,7 @@ public sealed class DealAndJobTests(PostgresFixture fixture)
     {
         Skip.IfNot(fixture.IsAvailable, "TEST_DATABASE_CONNECTION is not set");
 
-        using var factory = new ApiFactory(fixture.ConnectionString!);
+        using var factory = new ApiFactory(fixture.ConnectionString!, seed: false);
         var client = factory.CreateClient();
         var auth = await client.RegisterAsync("Activity Ltd", UniqueEmail("activity"));
         client.WithToken(auth.AccessToken);
@@ -99,6 +100,7 @@ public sealed class DealAndJobTests(PostgresFixture fixture)
 }
 
 [Collection(PostgresCollection.Name)]
+[Trait("Category", "Integration")]
 public sealed class ReportAndHostTests(PostgresFixture fixture)
 {
     private static string UniqueEmail(string prefix) => $"{prefix}.{Guid.NewGuid():N}@report.test";
@@ -108,7 +110,7 @@ public sealed class ReportAndHostTests(PostgresFixture fixture)
     {
         Skip.IfNot(fixture.IsAvailable, "TEST_DATABASE_CONNECTION is not set");
 
-        using var factory = new ApiFactory(fixture.ConnectionString!);
+        using var factory = new ApiFactory(fixture.ConnectionString!, seed: false);
         var client = factory.CreateClient();
         var auth = await client.RegisterAsync("Report Ltd", UniqueEmail("report"));
         client.WithToken(auth.AccessToken);
@@ -136,7 +138,7 @@ public sealed class ReportAndHostTests(PostgresFixture fixture)
     {
         Skip.IfNot(fixture.IsAvailable, "TEST_DATABASE_CONNECTION is not set");
 
-        using var factory = new ApiFactory(fixture.ConnectionString!);
+        using var factory = new ApiFactory(fixture.ConnectionString!, seed: false);
         var client = factory.CreateClient();
 
         var landing = await client.GetAsync("/");
